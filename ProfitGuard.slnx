@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="ProfitGuard.Api/ProfitGuard.Api.csproj" />
+  <Project Path="ProfitGuard.Application/ProfitGuard.Application.csproj" Id="f40ed0a4-cdd0-4812-b0b8-bafb0ee3fe5e" />
+  <Project Path="ProfitGuard.Domain/ProfitGuard.Domain.csproj" Id="39045acb-9ec5-4f2d-ab97-2692e60b2201" />
+  <Project Path="ProfitGuard.Infrastructure/ProfitGuard.Infrastructure.csproj" Id="055a829c-db3d-4716-b23a-6fabf151f7d5" />
+</Solution>
