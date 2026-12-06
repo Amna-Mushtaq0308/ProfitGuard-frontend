@@ -14,12 +14,19 @@ function getLocalDate() {
 const today = getLocalDate();
 
 async function apiRequest(endpoint, method = "GET", data = null) {
+    const token = sessionStorage.getItem("profitguard_token");
+
     const options = {
         method,
-        headers: { "Content-Type": "application/json" }
+        headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {})
+        }
     };
 
-    if (data !== null) options.body = JSON.stringify(data);
+    if (data !== null) {
+        options.body = JSON.stringify(data);
+    }
 
     const response = await fetch(`${API_BASE_URL}/${endpoint}`, options);
 
@@ -33,33 +40,43 @@ async function apiRequest(endpoint, method = "GET", data = null) {
                 problem.detail ||
                 problem.title ||
                 problem.message ||
-                problem.errors && JSON.stringify(problem.errors) ||
+                (problem.errors && JSON.stringify(problem.errors)) ||
                 message;
         } catch {
-            // Keep the original response text when it is not JSON.
+            // Keep original response text.
         }
 
         throw new Error(message);
     }
 
-    
-if (response.status === 204) return null;
+    if (response.status === 204) return null;
 
-const responseText = await response.text();
+    const responseText = await response.text();
 
-if (!responseText) return null;
+    if (!responseText) return null;
 
-try {
-    return JSON.parse(responseText);
-} catch {
-    return responseText;
-}
-
+    try {
+        return JSON.parse(responseText);
+    } catch {
+        return responseText;
+    }
 }
 
 function App() {
     const [active, setActive] = useState("Dashboard");
+    const [token, setToken] = useState(
+    () => sessionStorage.getItem("profitguard_token")
+);
 
+const [authMode, setAuthMode] = useState("login");
+const [authLoading, setAuthLoading] = useState(false);
+
+const [authForm, setAuthForm] = useState({
+    ownerName: "",
+    businessName: "",
+    email: "",
+    password: ""
+});
     const [summary, setSummary] = useState(null);
     const [products, setProducts] = useState([]);
     const [categories, setCategories] = useState([]);
@@ -177,8 +194,10 @@ function App() {
     }
 
     useEffect(() => {
+    if (token) {
         loadAll();
-    }, []);
+    }
+}, [token]);
 
     useEffect(() => {
         setSearch("");
@@ -1670,6 +1689,82 @@ async function testApiConnection() {
         </>
     );
 }
+
+async function handleAuthSubmit(e) {
+    e.preventDefault();
+    setAuthLoading(true);
+    setError("");
+    setMessage("");
+
+    try {
+        if (authMode === "register") {
+            await apiRequest("Auth/register", "POST", {
+                ownerName: authForm.ownerName.trim(),
+                businessName: authForm.businessName.trim(),
+                email: authForm.email.trim(),
+                password: authForm.password
+            });
+
+            setAuthMode("login");
+            setAuthForm({
+                ownerName: "",
+                businessName: "",
+                email: authForm.email,
+                password: ""
+            });
+
+            notify("Registration successful! Please log in.");
+        } else {
+            const result = await apiRequest("Auth/login", "POST", {
+                email: authForm.email.trim(),
+                password: authForm.password
+            });
+
+            if (!result?.token) {
+                throw new Error("Login response did not contain a token.");
+            }
+
+            sessionStorage.setItem("profitguard_token", result.token);
+            setToken(result.token);
+            setAuthForm({
+                ownerName: "",
+                businessName: "",
+                email: "",
+                password: ""
+            });
+        }
+    } catch (err) {
+        showError(err);
+    } finally {
+        setAuthLoading(false);
+    }
+}
+
+function logout() {
+    sessionStorage.removeItem("profitguard_token");
+    setToken(null);
+
+    setSummary(null);
+    setProducts([]);
+    setCategories([]);
+    setSuppliers([]);
+    setExpenses([]);
+    setSales([]);
+    setPurchases([]);
+
+    setReportData(null);
+    setLeakageData(null);
+    setPaymentHistory([]);
+    setPaymentPurchaseId("");
+    setShowForm(false);
+    setEditingId(null);
+    setForm({});
+    setItems([{ productId: "", quantity: 1, price: 0 }]);
+
+    setActive("Dashboard");
+    setMessage("");
+    setError("");
+}
     // PAGE NAVIGATION
 
     function renderPage() {
@@ -1718,8 +1813,243 @@ async function testApiConnection() {
         "Settings": "⚙"
     };
 
-    return (
-        <div className="app-container">
+
+    // LOGIN AND REGISTER SCREEN
+    if (!token) {
+        return (
+            <div className="auth-page">
+                <div className="auth-shell">
+
+                    <section className="auth-visual">
+                        <div className="auth-decoration auth-decoration-one"></div>
+                        <div className="auth-decoration auth-decoration-two"></div>
+
+                        <div className="auth-brand">
+                            <div className="auth-brand-mark">PG</div>
+                            <span>ProfitGuard</span>
+                        </div>
+
+                        <div className="auth-visual-content">
+                            <span className="auth-eyebrow">
+                                BUSINESS MANAGEMENT SYSTEM
+                            </span>
+
+                            <h1>
+                                Take control of
+                                <br />
+                                your business.
+                            </h1>
+
+                            <p>
+                                Manage products, sales, expenses and profits
+                                from one simple and organized platform.
+                            </p>
+
+                            <div className="auth-feature-list">
+                                <div className="auth-feature">
+                                    <span>✓</span>
+                                    <p>Manage your business records</p>
+                                </div>
+                                <div className="auth-feature">
+                                    <span>✓</span>
+                                    <p>Track income and expenses</p>
+                                </div>
+                                <div className="auth-feature">
+                                    <span>✓</span>
+                                    <p>Keep your business data private</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="auth-visual-footer">
+                            <span>PROFITGUARD</span>
+                            <span>Smarter Business Management</span>
+                        </div>
+                    </section>
+
+                    <section className="auth-panel">
+                        <div className="auth-panel-inner">
+
+                            <div className="auth-mobile-brand">
+                                <div className="auth-brand-mark">PG</div>
+                                <span>ProfitGuard</span>
+                            </div>
+
+                            <div className="auth-heading">
+                                <span className="auth-welcome">
+                                    {authMode === "login" ? "WELCOME BACK" : "GET STARTED"}
+                                </span>
+
+                                <h2>
+                                    {authMode === "login"
+                                        ? "Sign in to your account"
+                                        : "Create your account"}
+                                </h2>
+
+                                <p>
+                                    {authMode === "login"
+                                        ? "Enter your details to access your business."
+                                        : "Set up your business account in a few steps."}
+                                </p>
+                            </div>
+
+                            {error && (
+                                <div className="auth-alert auth-error">
+                                    {error}
+                                </div>
+                            )}
+
+                            {message && (
+                                <div className="auth-alert auth-success">
+                                    {message}
+                                </div>
+                            )}
+
+                            <form onSubmit={handleAuthSubmit} className="auth-form-modern">
+
+                                {authMode === "register" && (
+                                    <>
+                                        <div className="auth-field">
+                                            <label htmlFor="ownerName">Owner Name</label>
+                                            <input
+                                                id="ownerName"
+                                                type="text"
+                                                placeholder="Enter your full name"
+                                                value={authForm.ownerName}
+                                                onChange={e =>
+                                                    setAuthForm({
+                                                        ...authForm,
+                                                        ownerName: e.target.value
+                                                    })
+                                                }
+                                                required
+                                            />
+                                        </div>
+
+                                        <div className="auth-field">
+                                            <label htmlFor="businessName">Business Name</label>
+                                            <input
+                                                id="businessName"
+                                                type="text"
+                                                placeholder="Enter your business name"
+                                                value={authForm.businessName}
+                                                onChange={e =>
+                                                    setAuthForm({
+                                                        ...authForm,
+                                                        businessName: e.target.value
+                                                    })
+                                                }
+                                                required
+                                            />
+                                        </div>
+                                    </>
+                                )}
+
+                                <div className="auth-field">
+                                    <label htmlFor="authEmail">Email Address</label>
+                                    <input
+                                        id="authEmail"
+                                        type="email"
+                                        placeholder="name@example.com"
+                                        value={authForm.email}
+                                        onChange={e =>
+                                            setAuthForm({
+                                                ...authForm,
+                                                email: e.target.value
+                                            })
+                                        }
+                                        autoComplete="email"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="auth-field">
+                                    <label htmlFor="authPassword">Password</label>
+                                    <input
+                                        id="authPassword"
+                                        type="password"
+                                        placeholder="Enter your password"
+                                        value={authForm.password}
+                                        onChange={e =>
+                                            setAuthForm({
+                                                ...authForm,
+                                                password: e.target.value
+                                            })
+                                        }
+                                        autoComplete={
+                                            authMode === "login"
+                                                ? "current-password"
+                                                : "new-password"
+                                        }
+                                        required
+                                    />
+
+                                    {authMode === "register" && (
+                                        <small>
+                                            At least 8 characters, including uppercase,
+                                            lowercase, a number and a symbol.
+                                        </small>
+                                    )}
+                                </div>
+
+                                <button
+                                    type="submit"
+                                    className="auth-submit"
+                                    disabled={authLoading}
+                                >
+                                    {authLoading
+                                        ? "Please wait..."
+                                        : authMode === "login"
+                                            ? "Sign In"
+                                            : "Create Account"}
+
+                                    {!authLoading && <span>→</span>}
+                                </button>
+                            </form>
+
+                            <div className="auth-divider">
+                                <span>OR</span>
+                            </div>
+
+                            <div className="auth-toggle">
+                                {authMode === "login"
+                                    ? "Don't have an account?"
+                                    : "Already have an account?"}
+
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setAuthMode(
+                                            authMode === "login" ? "register" : "login"
+                                        );
+                                        setError("");
+                                        setMessage("");
+                                    }}
+                                >
+                                    {authMode === "login"
+                                        ? "Create Account"
+                                        : "Sign In"}
+                                </button>
+                            </div>
+
+                            <p className="auth-security">
+                                <span>🔒</span> Your business data is protected.
+                            </p>
+                        </div>
+                    </section>
+
+                </div>
+            </div>
+        );
+    }
+
+    // EXISTING DASHBOARD
+
+
+// EXISTING DASHBOARD
+return (
+    <div className="app-container">
+
             <aside className="sidebar">
                 <div className="logo">
                     <div className="logo-icon">P</div>
@@ -1798,7 +2128,12 @@ async function testApiConnection() {
                             ↻ <span>Refresh</span>
                         </button>
 
-                        <div className="profile-avatar">PG</div>
+                       <button
+    className="secondary-btn"
+    onClick={logout}
+>
+    Logout
+</button>
                     </div>
                 </header>
 

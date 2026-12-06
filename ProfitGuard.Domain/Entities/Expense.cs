@@ -27,6 +27,8 @@ namespace ProfitGuard.Domain.Entities
 
         [StringLength(50)]
         public string? PaymentMethod { get; set; }
+
+        public string? BusinessOwnerId { get; set; }
     }
 }
 

@@ -1,4 +1,5 @@
-﻿using System.Data;
+﻿
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using ProfitGuard.Application.Interfaces;
 using ProfitGuard.Domain.Entities;
@@ -9,16 +10,21 @@ namespace ProfitGuard.Infrastructure.Repositories
     public class SaleRepository : ISaleRepository
     {
         private readonly ApplicationDbContext _context;
+        private readonly ICurrentUserService _currentUser;
 
-        public SaleRepository(ApplicationDbContext context)
+        public SaleRepository(
+            ApplicationDbContext context,
+            ICurrentUserService currentUser)
         {
             _context = context;
+            _currentUser = currentUser;
         }
 
         // GET ALL SALES
         public async Task<List<Sale>> GetAllAsync()
         {
             return await _context.Sales
+                .Where(s => s.BusinessOwnerId == _currentUser.UserId)
                 .Include(s => s.Items)
                 .ThenInclude(i => i.Product)
                 .ToListAsync();
@@ -28,9 +34,12 @@ namespace ProfitGuard.Infrastructure.Repositories
         public async Task<Sale?> GetByIdAsync(int id)
         {
             return await _context.Sales
+                .Where(s =>
+                    s.SaleId == id &&
+                    s.BusinessOwnerId == _currentUser.UserId)
                 .Include(s => s.Items)
                 .ThenInclude(i => i.Product)
-                .FirstOrDefaultAsync(s => s.SaleId == id);
+                .FirstOrDefaultAsync();
         }
 
         // CREATE SALE
@@ -53,12 +62,14 @@ namespace ProfitGuard.Infrastructure.Repositories
                 var productIds = requestedQuantities.Keys.ToList();
 
                 var products = await _context.Product
-                    .Where(p => productIds.Contains(p.ProductId))
+                    .Where(p =>
+                        productIds.Contains(p.ProductId) &&
+                        p.BusinessOwnerId == _currentUser.UserId)
                     .ToDictionaryAsync(p => p.ProductId);
 
                 if (products.Count != productIds.Count)
                     throw new ArgumentException(
-                        "One or more products do not exist.");
+                        "One or more products do not belong to your business.");
 
                 // CHECK STOCK
                 foreach (var item in requestedQuantities)
@@ -96,12 +107,12 @@ namespace ProfitGuard.Infrastructure.Repositories
                 sale.TotalAmount =
                     sale.Items.Sum(i => i.TotalAmount);
 
+                sale.BusinessOwnerId = _currentUser.UserId;
                 sale.StockDeducted = true;
 
                 _context.Sales.Add(sale);
 
                 await _context.SaveChangesAsync();
-
                 await transaction.CommitAsync();
 
                 return sale;
@@ -126,7 +137,9 @@ namespace ProfitGuard.Infrastructure.Repositories
             {
                 var sale = await _context.Sales
                     .Include(s => s.Items)
-                    .FirstOrDefaultAsync(s => s.SaleId == id);
+                    .FirstOrDefaultAsync(s =>
+                        s.SaleId == id &&
+                        s.BusinessOwnerId == _currentUser.UserId);
 
                 if (sale == null)
                     return null;
@@ -141,12 +154,14 @@ namespace ProfitGuard.Infrastructure.Repositories
                     .ToList();
 
                 var products = await _context.Product
-                    .Where(p => allProductIds.Contains(p.ProductId))
+                    .Where(p =>
+                        allProductIds.Contains(p.ProductId) &&
+                        p.BusinessOwnerId == _currentUser.UserId)
                     .ToDictionaryAsync(p => p.ProductId);
 
                 if (products.Count != allProductIds.Count)
                     throw new ArgumentException(
-                        "One or more products do not exist.");
+                        "One or more products do not belong to your business.");
 
                 // RESTORE OLD STOCK
                 if (sale.StockDeducted)
@@ -221,7 +236,6 @@ namespace ProfitGuard.Infrastructure.Repositories
                     sale.Items.Sum(i => i.TotalAmount);
 
                 await _context.SaveChangesAsync();
-
                 await transaction.CommitAsync();
 
                 return await GetByIdAsync(id);
@@ -244,7 +258,9 @@ namespace ProfitGuard.Infrastructure.Repositories
             {
                 var sale = await _context.Sales
                     .Include(s => s.Items)
-                    .FirstOrDefaultAsync(s => s.SaleId == id);
+                    .FirstOrDefaultAsync(s =>
+                        s.SaleId == id &&
+                        s.BusinessOwnerId == _currentUser.UserId);
 
                 if (sale == null)
                     return false;
@@ -261,12 +277,14 @@ namespace ProfitGuard.Infrastructure.Repositories
                     var productIds = soldQuantities.Keys.ToList();
 
                     var products = await _context.Product
-                        .Where(p => productIds.Contains(p.ProductId))
+                        .Where(p =>
+                            productIds.Contains(p.ProductId) &&
+                            p.BusinessOwnerId == _currentUser.UserId)
                         .ToDictionaryAsync(p => p.ProductId);
 
                     if (products.Count != productIds.Count)
                         throw new InvalidOperationException(
-                            "One or more products do not exist.");
+                            "One or more products do not belong to your business.");
 
                     foreach (var item in soldQuantities)
                     {
@@ -281,7 +299,6 @@ namespace ProfitGuard.Infrastructure.Repositories
                 _context.Sales.Remove(sale);
 
                 await _context.SaveChangesAsync();
-
                 await transaction.CommitAsync();
 
                 return true;

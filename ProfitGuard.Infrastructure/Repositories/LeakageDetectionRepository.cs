@@ -10,10 +10,14 @@ namespace ProfitGuard.Infrastructure.Repositories
     public class LeakageDetectionRepository : ILeakageDetectionRepository
     {
         private readonly ApplicationDbContext _context;
+        private readonly ICurrentUserService _currentUser;
 
-        public LeakageDetectionRepository(ApplicationDbContext context)
+        public LeakageDetectionRepository(
+            ApplicationDbContext context,
+            ICurrentUserService currentUser)
         {
             _context = context;
+            _currentUser = currentUser;
         }
 
         // Get sales data with product purchase prices
@@ -27,6 +31,8 @@ namespace ProfitGuard.Infrastructure.Repositories
                     on saleItem.SaleId equals sale.SaleId
                 join product in _context.Product
                     on saleItem.ProductId equals product.ProductId
+                where sale.BusinessOwnerId == _currentUser.UserId
+                    && product.BusinessOwnerId == _currentUser.UserId
                 select new { saleItem, sale, product };
 
             if (startDate.HasValue)
@@ -65,7 +71,8 @@ namespace ProfitGuard.Infrastructure.Repositories
             DateTime? startDate = null,
             DateTime? endDate = null)
         {
-            var query = _context.Expenses.AsQueryable();
+            var query = _context.Expenses
+                .Where(x => x.BusinessOwnerId == _currentUser.UserId);
 
             if (startDate.HasValue)
             {
@@ -86,8 +93,11 @@ namespace ProfitGuard.Infrastructure.Repositories
         public async Task<Product?> GetProductByIdAsync(int productId)
         {
             return await _context.Product
-                .FirstOrDefaultAsync(x => x.ProductId == productId);
+                .FirstOrDefaultAsync(x =>
+                    x.ProductId == productId &&
+                    x.BusinessOwnerId == _currentUser.UserId);
         }
+       
 
         // Get overdue purchases
         public async Task<List<Purchase>> GetOverduePurchasesAsync(
@@ -95,6 +105,7 @@ namespace ProfitGuard.Infrastructure.Repositories
         {
             return await _context.Purchases
                 .Where(x =>
+                    x.BusinessOwnerId == _currentUser.UserId &&
                     x.DueDate.HasValue &&
                     x.DueDate.Value.Date < today.Date &&
                     x.PaidAmount < x.TotalAmount)

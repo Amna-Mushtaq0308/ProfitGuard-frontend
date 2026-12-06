@@ -1,4 +1,5 @@
 ﻿
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProfitGuard.Application.DTOs.Purchase;
 using ProfitGuard.Application.DTOs.Supplier;
@@ -7,6 +8,7 @@ using ProfitGuard.Domain.Entities;
 
 namespace ProfitGuard.Api.Controllers
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class PurchasesController : ControllerBase

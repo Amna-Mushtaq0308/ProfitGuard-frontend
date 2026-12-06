@@ -30,5 +30,7 @@ using System.ComponentModel.DataAnnotations.Schema;
         public ICollection<SaleItem> Items { get; set; }
             = new List<SaleItem>();
         public bool StockDeducted { get; set; } = false;
+
+        public string? BusinessOwnerId { get; set; }
     }
 }

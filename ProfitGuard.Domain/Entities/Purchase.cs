@@ -33,6 +33,8 @@ namespace ProfitGuard.Domain.Entities
         public DateTime? DueDate { get; set; }
 
         public string PaymentStatus { get; set; } = "Unpaid";
+
+        public string? BusinessOwnerId { get; set; }
         public ICollection<PurchaseItem> Items { get; set; } = new List<PurchaseItem>();
     }
 }

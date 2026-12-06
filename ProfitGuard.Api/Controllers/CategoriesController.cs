@@ -1,10 +1,12 @@
 ﻿
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProfitGuard.Application.DTOs.Category;
 using ProfitGuard.Application.Interfaces;
 
 namespace ProfitGuard.Api.Controllers
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class CategoriesController : ControllerBase
@@ -21,7 +23,6 @@ namespace ProfitGuard.Api.Controllers
         public async Task<IActionResult> GetCategories()
         {
             var categories = await _categoryService.GetCategoriesAsync();
-
             return Ok(categories);
         }
 
@@ -32,9 +33,7 @@ namespace ProfitGuard.Api.Controllers
             var category = await _categoryService.GetCategoryByIdAsync(id);
 
             if (category == null)
-            {
                 return NotFound("Category not found");
-            }
 
             return Ok(category);
         }
@@ -44,7 +43,6 @@ namespace ProfitGuard.Api.Controllers
         public async Task<IActionResult> CreateCategory(CategoryCreatedto dto)
         {
             var category = await _categoryService.CreateCategoryAsync(dto);
-
             return Ok(category);
         }
 
@@ -56,9 +54,7 @@ namespace ProfitGuard.Api.Controllers
             var category = await _categoryService.UpdateCategoryAsync(id, dto);
 
             if (category == null)
-            {
                 return NotFound("Category not found");
-            }
 
             return Ok(category);
         }
@@ -70,9 +66,7 @@ namespace ProfitGuard.Api.Controllers
             var deleted = await _categoryService.DeleteCategoryAsync(id);
 
             if (!deleted)
-            {
                 return NotFound("Category not found");
-            }
 
             return Ok("Category deleted successfully");
         }

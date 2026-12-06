@@ -18,6 +18,8 @@
         public int? CategoryId { get; set; }
         public Category? Category { get; set; }
         public int OpeningStock { get; set; }
+
+        public string? BusinessOwnerId { get; set; }
     }
 }
 

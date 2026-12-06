@@ -10,10 +10,14 @@ namespace ProfitGuard.Infrastructure.Repositories
     public class ProfitAnalysisRepository : IProfitAnalysisRepository
     {
         private readonly ApplicationDbContext _context;
+        private readonly ICurrentUserService _currentUser;
 
-        public ProfitAnalysisRepository(ApplicationDbContext context)
+        public ProfitAnalysisRepository(
+            ApplicationDbContext context,
+            ICurrentUserService currentUser)
         {
             _context = context;
+            _currentUser = currentUser;
         }
 
         // 1. Get total sales revenue
@@ -21,7 +25,8 @@ namespace ProfitGuard.Infrastructure.Repositories
             DateTime? startDate = null,
             DateTime? endDate = null)
         {
-            var query = _context.Sales.AsQueryable();
+            var query = _context.Sales
+                .Where(s => s.BusinessOwnerId == _currentUser.UserId);
 
             if (startDate.HasValue)
                 query = query.Where(s => s.SaleDate >= startDate.Value);
@@ -40,9 +45,11 @@ namespace ProfitGuard.Infrastructure.Repositories
         {
             var query =
                 from sale in _context.Sales
+                where sale.BusinessOwnerId == _currentUser.UserId
                 from item in sale.Items
                 join product in _context.Product
                     on item.ProductId equals product.ProductId
+                where product.BusinessOwnerId == _currentUser.UserId
                 select new
                 {
                     Sale = sale,
@@ -78,7 +85,8 @@ namespace ProfitGuard.Infrastructure.Repositories
             DateTime? startDate = null,
             DateTime? endDate = null)
         {
-            var query = _context.Expenses.AsQueryable();
+            var query = _context.Expenses
+                .Where(e => e.BusinessOwnerId == _currentUser.UserId);
 
             if (startDate.HasValue)
             {
@@ -102,8 +110,9 @@ namespace ProfitGuard.Infrastructure.Repositories
         // 4. Get all products
         public async Task<List<Product>> GetAllProductsAsync()
         {
-            return await _context.Product.ToListAsync();
+            return await _context.Product
+                .Where(p => p.BusinessOwnerId == _currentUser.UserId)
+                .ToListAsync();
         }
     }
 }
-

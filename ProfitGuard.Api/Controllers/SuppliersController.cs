@@ -1,10 +1,13 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using ProfitGuard.Application.DTOs.Supplier;
 using ProfitGuard.Application.Interfaces;
 using ProfitGuard.Applicationn.DTOs.Supplier;
 
 namespace ProfitGuard.Api.Controllers
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class SuppliersController : ControllerBase

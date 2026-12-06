@@ -1,10 +1,13 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using ProfitGuard.Application.DTOs.Sales;
 using ProfitGuard.Application.Interfaces;
 using ProfitGuard.Domain.Entities;
 
 namespace ProfitGuard.Api.Controllers
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class SalesController : ControllerBase
@@ -43,7 +46,6 @@ namespace ProfitGuard.Api.Controllers
         public async Task<IActionResult> GetSales()
         {
             var sales = await _saleService.GetSalesAsync();
-
             return Ok(sales.Select(MapSaleResponse).ToList());
         }
 
@@ -61,8 +63,7 @@ namespace ProfitGuard.Api.Controllers
 
         // CREATE SALE
         [HttpPost]
-        public async Task<IActionResult> CreateSale(
-            SaleCreateDto dto)
+        public async Task<IActionResult> CreateSale(SaleCreateDto dto)
         {
             try
             {
@@ -86,8 +87,7 @@ namespace ProfitGuard.Api.Controllers
         // UPDATE SALE
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateSale(
-            int id,
-            SaleUpdateDto dto)
+            int id, SaleUpdateDto dto)
         {
             try
             {

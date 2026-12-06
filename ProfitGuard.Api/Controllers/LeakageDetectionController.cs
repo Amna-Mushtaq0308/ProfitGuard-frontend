@@ -1,10 +1,12 @@
 ﻿
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProfitGuard.Application.DTOs.LeakageDetection;
 using ProfitGuard.Application.Interfaces;
 
 namespace ProfitGuard.Api.Controllers
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class LeakageDetectionController : ControllerBase
@@ -22,7 +24,6 @@ namespace ProfitGuard.Api.Controllers
         public async Task<IActionResult> GetBelowCostSales()
         {
             var result = await _service.GetBelowCostSalesAsync();
-
             return Ok(result);
         }
 
@@ -31,7 +32,6 @@ namespace ProfitGuard.Api.Controllers
         public async Task<IActionResult> GetDuplicateExpenses()
         {
             var result = await _service.GetDuplicateExpensesAsync();
-
             return Ok(result);
         }
 

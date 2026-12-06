@@ -1,10 +1,12 @@
 ﻿
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProfitGuard.Application.DTOs.Product;
 using ProfitGuard.Application.Interfaces;
 
 namespace ProfitGuard.Api.Controllers
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class ProductsController : ControllerBase
@@ -21,7 +23,6 @@ namespace ProfitGuard.Api.Controllers
         public async Task<IActionResult> GetProducts()
         {
             var products = await _productService.GetProductsAsync();
-
             return Ok(products);
         }
 
@@ -32,9 +33,7 @@ namespace ProfitGuard.Api.Controllers
             var product = await _productService.GetProductByIdAsync(id);
 
             if (product == null)
-            {
                 return NotFound("Product not found");
-            }
 
             return Ok(product);
         }
@@ -44,7 +43,6 @@ namespace ProfitGuard.Api.Controllers
         public async Task<IActionResult> AddProduct(ProductCreateDto dto)
         {
             var product = await _productService.AddProductAsync(dto);
-
             return Ok(product);
         }
 
@@ -56,9 +54,7 @@ namespace ProfitGuard.Api.Controllers
             var product = await _productService.UpdateProductAsync(id, dto);
 
             if (product == null)
-            {
                 return NotFound("Product not found.");
-            }
 
             return Ok(product);
         }
@@ -70,9 +66,7 @@ namespace ProfitGuard.Api.Controllers
             var deleted = await _productService.DeleteProductAsync(id);
 
             if (!deleted)
-            {
                 return NotFound("Product not found.");
-            }
 
             return Ok("Product deleted successfully.");
         }

@@ -363,3 +363,6 @@ MigrationBackup/
 FodyWeavers.xsd
 appsettings.Development.json
 ProfitGuard.Api/appsettings.json
+# Local configuration
+appsettings.json
+appsettings.Development.json
